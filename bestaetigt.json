@@ -1,1 +1,70 @@
-{}
+{
+ "K8dlQXrgxi": [
+  {
+   "id": "Torschütze Gegner: andere Nummer im Bericht:8gvcY7XaAF",
+   "art": "Torschütze Gegner: andere Nummer im Bericht",
+   "status": "offen",
+   "bericht": {
+    "t": 2582,
+    "typ": "Tor",
+    "trikot": 6,
+    "team": "Gast"
+   },
+   "vorschlag": {
+    "gegner_nummer": 6
+   }
+  },
+  {
+   "id": "Strafe nur im Bericht:bericht-246",
+   "art": "Strafe nur im Bericht",
+   "status": "offen",
+   "bericht": {
+    "t": 246,
+    "typ": "Verwarnung",
+    "trikot": 32,
+    "team": "Heim"
+   }
+  }
+ ],
+ "4TJcPQ6QEA": [
+  {
+   "id": "7m-Tor nicht als 7-Meter erfasst:G40kAhHu6p",
+   "art": "7m-Tor nicht als 7-Meter erfasst",
+   "status": "offen",
+   "bericht": {
+    "t": 2332,
+    "typ": "7m mit Tor",
+    "trikot": 22,
+    "team": "Gast"
+   },
+   "vorschlag": {
+    "wurfzone": "7-Meter"
+   }
+  },
+  {
+   "id": "Strafe: anderer Spieler im Bericht:6la5IEsWQm",
+   "art": "Strafe: anderer Spieler im Bericht",
+   "status": "offen",
+   "bericht": {
+    "t": 307,
+    "typ": "Verwarnung",
+    "trikot": 15,
+    "team": "Heim"
+   },
+   "vorschlag": {
+    "nr": 15
+   }
+  },
+  {
+   "id": "7m-Strafe fehlt in Erfassung:bericht-2332",
+   "art": "7m-Strafe fehlt in Erfassung",
+   "status": "offen",
+   "bericht": {
+    "t": 2332,
+    "typ": "7m mit Tor",
+    "trikot": 22,
+    "team": "Gast"
+   }
+  }
+ ]
+}

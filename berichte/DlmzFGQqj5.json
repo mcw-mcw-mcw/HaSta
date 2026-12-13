@@ -1,0 +1,637 @@
+{
+ "spielId": "DlmzFGQqj5",
+ "spielnummer": "20210130",
+ "datum": "2026-11-07",
+ "heim": "SG DJK Rimpar",
+ "gast": "SC Freising",
+ "endstand": [
+  32,
+  22
+ ],
+ "halbzeitstand": [
+  14,
+  12
+ ],
+ "ereignisse": [
+  {
+   "team": "Heim",
+   "t": 81,
+   "stand": [
+    1,
+    0
+   ],
+   "typ": "7m mit Tor",
+   "trikot": 95
+  },
+  {
+   "team": "Gast",
+   "t": 154,
+   "stand": [
+    1,
+    1
+   ],
+   "typ": "Tor",
+   "trikot": 17
+  },
+  {
+   "team": "Gast",
+   "t": 190,
+   "stand": [
+    1,
+    2
+   ],
+   "typ": "Tor",
+   "trikot": 6
+  },
+  {
+   "team": "Heim",
+   "t": 250,
+   "stand": [
+    2,
+    2
+   ],
+   "typ": "Tor",
+   "trikot": 3
+  },
+  {
+   "team": "Heim",
+   "t": 290,
+   "stand": null,
+   "typ": "2 Minuten",
+   "trikot": 3
+  },
+  {
+   "team": "Gast",
+   "t": 290,
+   "stand": [
+    2,
+    3
+   ],
+   "typ": "7m mit Tor",
+   "trikot": 8
+  },
+  {
+   "team": "Gast",
+   "t": 362,
+   "stand": [
+    2,
+    4
+   ],
+   "typ": "Tor",
+   "trikot": 17
+  },
+  {
+   "team": "Heim",
+   "t": 411,
+   "stand": [
+    3,
+    4
+   ],
+   "typ": "Tor",
+   "trikot": 5
+  },
+  {
+   "team": "Gast",
+   "t": 448,
+   "stand": [
+    3,
+    5
+   ],
+   "typ": "Tor",
+   "trikot": 17
+  },
+  {
+   "team": "Gast",
+   "t": 529,
+   "stand": [
+    3,
+    6
+   ],
+   "typ": "Tor",
+   "trikot": 6
+  },
+  {
+   "team": "Heim",
+   "t": 553,
+   "stand": [
+    4,
+    6
+   ],
+   "typ": "Tor",
+   "trikot": 3
+  },
+  {
+   "team": "Heim",
+   "t": 601,
+   "stand": [
+    5,
+    6
+   ],
+   "typ": "Tor",
+   "trikot": 12
+  },
+  {
+   "team": "Gast",
+   "t": 759,
+   "stand": [
+    5,
+    7
+   ],
+   "typ": "Tor",
+   "trikot": 17
+  },
+  {
+   "team": "Gast",
+   "t": 854,
+   "stand": [
+    5,
+    8
+   ],
+   "typ": "Tor",
+   "trikot": 17
+  },
+  {
+   "team": "Heim",
+   "t": 875,
+   "stand": [
+    6,
+    8
+   ],
+   "typ": "Tor",
+   "trikot": 6
+  },
+  {
+   "team": "Heim",
+   "t": 892,
+   "stand": [
+    7,
+    8
+   ],
+   "typ": "Tor",
+   "trikot": 6
+  },
+  {
+   "team": "Heim",
+   "t": 973,
+   "stand": [
+    8,
+    8
+   ],
+   "typ": "Tor",
+   "trikot": 3
+  },
+  {
+   "team": "Gast",
+   "t": 1022,
+   "stand": null,
+   "typ": "Auszeit Gast",
+   "trikot": null
+  },
+  {
+   "team": "Gast",
+   "t": 1068,
+   "stand": [
+    8,
+    9
+   ],
+   "typ": "Tor",
+   "trikot": 7
+  },
+  {
+   "team": "Heim",
+   "t": 1097,
+   "stand": [
+    9,
+    9
+   ],
+   "typ": "Tor",
+   "trikot": 27
+  },
+  {
+   "team": "Gast",
+   "t": 1121,
+   "stand": [
+    9,
+    10
+   ],
+   "typ": "Tor",
+   "trikot": 26
+  },
+  {
+   "team": "Heim",
+   "t": 1129,
+   "stand": [
+    10,
+    10
+   ],
+   "typ": "Tor",
+   "trikot": 6
+  },
+  {
+   "team": "Gast",
+   "t": 1130,
+   "stand": null,
+   "typ": "2 Minuten",
+   "trikot": 28
+  },
+  {
+   "team": "Gast",
+   "t": 1215,
+   "stand": [
+    10,
+    11
+   ],
+   "typ": "Tor",
+   "trikot": 26
+  },
+  {
+   "team": "Heim",
+   "t": 1234,
+   "stand": [
+    11,
+    11
+   ],
+   "typ": "Tor",
+   "trikot": 25
+  },
+  {
+   "team": "Gast",
+   "t": 1269,
+   "stand": [
+    11,
+    12
+   ],
+   "typ": "Tor",
+   "trikot": 15
+  },
+  {
+   "team": "Heim",
+   "t": 1293,
+   "stand": [
+    12,
+    12
+   ],
+   "typ": "Tor",
+   "trikot": 6
+  },
+  {
+   "team": "Heim",
+   "t": 1370,
+   "stand": [
+    13,
+    12
+   ],
+   "typ": "Tor",
+   "trikot": 25
+  },
+  {
+   "team": "Heim",
+   "t": 1435,
+   "stand": [
+    14,
+    12
+   ],
+   "typ": "Tor",
+   "trikot": 6
+  },
+  {
+   "team": "Heim",
+   "t": 1549,
+   "stand": [
+    15,
+    12
+   ],
+   "typ": "Tor",
+   "trikot": 6
+  },
+  {
+   "team": "Gast",
+   "t": 1624,
+   "stand": [
+    15,
+    13
+   ],
+   "typ": "Tor",
+   "trikot": 18
+  },
+  {
+   "team": "Heim",
+   "t": 1647,
+   "stand": [
+    16,
+    13
+   ],
+   "typ": "Tor",
+   "trikot": 6
+  },
+  {
+   "team": "Heim",
+   "t": 1678,
+   "stand": [
+    17,
+    13
+   ],
+   "typ": "Tor",
+   "trikot": 6
+  },
+  {
+   "team": "Heim",
+   "t": 1708,
+   "stand": [
+    18,
+    13
+   ],
+   "typ": "Tor",
+   "trikot": 5
+  },
+  {
+   "team": "Heim",
+   "t": 1768,
+   "stand": [
+    19,
+    13
+   ],
+   "typ": "Tor",
+   "trikot": 57
+  },
+  {
+   "team": "Gast",
+   "t": 1775,
+   "stand": null,
+   "typ": "Auszeit Gast",
+   "trikot": null
+  },
+  {
+   "team": "Heim",
+   "t": 1871,
+   "stand": [
+    20,
+    13
+   ],
+   "typ": "Tor",
+   "trikot": 95
+  },
+  {
+   "team": "Gast",
+   "t": 1902,
+   "stand": [
+    20,
+    14
+   ],
+   "typ": "Tor",
+   "trikot": 23
+  },
+  {
+   "team": "Gast",
+   "t": 1974,
+   "stand": [
+    20,
+    15
+   ],
+   "typ": "Tor",
+   "trikot": 15
+  },
+  {
+   "team": "Gast",
+   "t": 2105,
+   "stand": null,
+   "typ": "2 Minuten",
+   "trikot": 15
+  },
+  {
+   "team": "Heim",
+   "t": 2152,
+   "stand": [
+    21,
+    15
+   ],
+   "typ": "Tor",
+   "trikot": 5
+  },
+  {
+   "team": "Heim",
+   "t": 2189,
+   "stand": null,
+   "typ": "2 Minuten",
+   "trikot": 81
+  },
+  {
+   "team": "Heim",
+   "t": 2241,
+   "stand": null,
+   "typ": "2 Minuten",
+   "trikot": 95
+  },
+  {
+   "team": "Gast",
+   "t": 2243,
+   "stand": [
+    21,
+    15
+   ],
+   "typ": "7m ohne Tor",
+   "trikot": 6
+  },
+  {
+   "team": "Heim",
+   "t": 2309,
+   "stand": [
+    22,
+    15
+   ],
+   "typ": "Tor",
+   "trikot": 6
+  },
+  {
+   "team": "Heim",
+   "t": 2358,
+   "stand": [
+    23,
+    15
+   ],
+   "typ": "Tor",
+   "trikot": 3
+  },
+  {
+   "team": "Gast",
+   "t": 2366,
+   "stand": [
+    23,
+    16
+   ],
+   "typ": "Tor",
+   "trikot": 6
+  },
+  {
+   "team": "Heim",
+   "t": 2409,
+   "stand": [
+    24,
+    16
+   ],
+   "typ": "7m mit Tor",
+   "trikot": 6
+  },
+  {
+   "team": "Gast",
+   "t": 2443,
+   "stand": [
+    24,
+    17
+   ],
+   "typ": "Tor",
+   "trikot": 6
+  },
+  {
+   "team": "Gast",
+   "t": 2483,
+   "stand": [
+    24,
+    18
+   ],
+   "typ": "Tor",
+   "trikot": 6
+  },
+  {
+   "team": "Heim",
+   "t": 2506,
+   "stand": [
+    25,
+    18
+   ],
+   "typ": "Tor",
+   "trikot": 6
+  },
+  {
+   "team": "Gast",
+   "t": 2587,
+   "stand": [
+    25,
+    19
+   ],
+   "typ": "Tor",
+   "trikot": 18
+  },
+  {
+   "team": "Heim",
+   "t": 2589,
+   "stand": null,
+   "typ": "2 Minuten",
+   "trikot": 12
+  },
+  {
+   "team": "Gast",
+   "t": 2619,
+   "stand": null,
+   "typ": "2 Minuten",
+   "trikot": 15
+  },
+  {
+   "team": "Heim",
+   "t": 2623,
+   "stand": [
+    26,
+    19
+   ],
+   "typ": "7m mit Tor",
+   "trikot": 62
+  },
+  {
+   "team": "Gast",
+   "t": 2648,
+   "stand": [
+    26,
+    20
+   ],
+   "typ": "Tor",
+   "trikot": 17
+  },
+  {
+   "team": "Heim",
+   "t": 2669,
+   "stand": [
+    27,
+    20
+   ],
+   "typ": "Tor",
+   "trikot": 3
+  },
+  {
+   "team": "Heim",
+   "t": 2691,
+   "stand": [
+    28,
+    20
+   ],
+   "typ": "Tor",
+   "trikot": 3
+  },
+  {
+   "team": "Heim",
+   "t": 2703,
+   "stand": [
+    29,
+    20
+   ],
+   "typ": "Tor",
+   "trikot": 62
+  },
+  {
+   "team": "Heim",
+   "t": 2766,
+   "stand": [
+    30,
+    20
+   ],
+   "typ": "Tor",
+   "trikot": 57
+  },
+  {
+   "team": "Gast",
+   "t": 2795,
+   "stand": [
+    30,
+    21
+   ],
+   "typ": "7m mit Tor",
+   "trikot": 8
+  },
+  {
+   "team": "Heim",
+   "t": 2839,
+   "stand": [
+    31,
+    21
+   ],
+   "typ": "Tor",
+   "trikot": 62
+  },
+  {
+   "team": "Gast",
+   "t": 2846,
+   "stand": [
+    31,
+    22
+   ],
+   "typ": "Tor",
+   "trikot": 7
+  },
+  {
+   "team": "Heim",
+   "t": 2930,
+   "stand": [
+    32,
+    22
+   ],
+   "typ": "Tor",
+   "trikot": 62
+  },
+  {
+   "team": "Heim",
+   "t": 2969,
+   "stand": null,
+   "typ": "Auszeit Heim",
+   "trikot": null
+  }
+ ]
+}

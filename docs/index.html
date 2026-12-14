@@ -34,7 +34,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 .two{display:block;max-width:640px;margin:0 auto}
 .hero select{font:inherit;background:#1d3558;color:#fff;border:1px solid #3a5784;border-radius:6px;padding:4px 8px;max-width:100%}.hero label{color:#A9B8CC;margin-right:6px;font-size:14px}
 </style></head><body><main>
-<div class="hero"><div class="meta" id="meta"></div><div id="spielwahl" hidden style="margin:6px 0"><label for="spiel">Spiel</label><select id="spiel"></select></div>
+<div class="hero"><div class="meta" id="meta"></div><div id="teamwahl" hidden style="margin:6px 0"><label for="team">Mannschaft</label><select id="team"></select></div><div id="spielwahl" hidden style="margin:6px 0"><label for="spiel">Spiel</label><select id="spiel"></select></div>
 <div class="score"><div><span class="num" id="sOwn">–</span></div><span class="vs">:</span><div><span class="num" id="sOpp">–</span></div>
 <div><small>Unsere Tore : Gegentore</small></div></div>
 </div>
@@ -57,7 +57,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 const CONFIG={SUPABASE_URL:"",SUPABASE_KEY:""}; // leer = Momentaufnahme dieses Spiels; gesetzt = Live-Daten aus den Views
 let EV=[];
 const $=id=>document.getElementById(id),pct=(a,b)=>b?Math.round(1000*a/b)/10:0,fmt=n=>String(Math.round(n*100)/100).replace(".",",");
-let META="",TW=[],GAMES=null,SEASON=false,EIG="SC Freising",GEG="Gegner";
+let META="",TW=[],GAMES=null,TEAMS=[],TEAM=null,SG=[],SEASON=false,EIG="SC Freising",GEG="Gegner";
 function setNamen(){document.querySelectorAll(".eig").forEach(x=>x.textContent=EIG);document.querySelectorAll(".geg").forEach(x=>x.textContent=GEG);document.title=META||"Handball-Auswertung"}
 const nm=s=>{if(s.startsWith("Gegner "))return s.slice(7);if(!s.includes(", "))return s;const[n,v]=s.split(", ");return v+" "+n[0]+"."};
 const ZO=["Rückraum","Durchbruch","Kreis","7-Meter","Gegenstoß"];
@@ -229,29 +229,37 @@ function renderAblauf(D){AB_D=D;if(!D.lauf){$('ab').hidden=true;return}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const liWert=r=>COMP.reduce((s,c)=>s+c[2]*(r[c[0]]||0),0),erg=g=>[g.ev.filter(e=>e.seite==='eigen'&&e.typ==='tor').length,g.ev.filter(e=>e.seite==='gegner'&&e.typ==='tor').length];
 function buildSeason(){const players={};
- GAMES.forEach(g=>g.kader.forEach(k=>{const p=players[k.id]||(players[k.id]={id:k.id,base:k.basis||k.name,torwart:false,einsaetze:0});p.einsaetze++;if(k.torwart)p.torwart=true}));
+ SG.forEach(g=>g.kader.forEach(k=>{const p=players[k.id]||(players[k.id]={id:k.id,base:k.basis||k.name,torwart:false,einsaetze:0});p.einsaetze++;if(k.torwart)p.torwart=true}));
  const cnt={},seen={};Object.values(players).forEach(p=>cnt[p.base]=(cnt[p.base]||0)+1);
  Object.values(players).forEach(p=>{if(cnt[p.base]>1){seen[p.base]=(seen[p.base]||0)+1;p.name=`${p.base} (${seen[p.base]})`}else p.name=p.base});
- const ev=[];GAMES.forEach((g,gi)=>{const byNr=Object.fromEntries(g.kader.map(k=>[k.nr,k])),byName=Object.fromEntries(g.kader.map(k=>[k.name,k]));
+ const ev=[];SG.forEach((g,gi)=>{const byNr=Object.fromEntries(g.kader.map(k=>[k.nr,k])),byName=Object.fromEntries(g.kader.map(k=>[k.name,k]));
   g.ev.forEach(e=>{const k=e.seite==='eigen'?byNr[e.nr]:byName[e.spieler];ev.push({...e,g:gi,spieler:k&&players[k.id]?players[k.id].name:e.spieler})})});
  return{players,ev}}
 function seasonLi(s){const rows=[];
  for(const n of ROSTER){const p=Object.values(s.players).find(q=>q.name===n);if(!p)continue;const E=p.einsaetze||1,tot=liFromEvents(s.ev).find(r=>r.spieler===nm(n)),per={spieler:nm(n)};
   COMP.forEach(c=>per[c[0]]=(tot[c[0]]||0)/E);
-  per.verlauf=GAMES.map((g,i)=>{if(!g.kader.some(k=>k.id===p.id))return null;const r=liFromEvents(s.ev.filter(e=>e.g===i)).find(r=>r.spieler===nm(n));return `${g.spiel.gegner} ${fmt(liWert(r))}`}).filter(Boolean).join(' · ');rows.push(per)}
+  per.verlauf=SG.map((g,i)=>{if(!g.kader.some(k=>k.id===p.id))return null;const r=liFromEvents(s.ev.filter(e=>e.g===i)).find(r=>r.spieler===nm(n));return `${g.spiel.gegner} ${fmt(liWert(r))}`}).filter(Boolean).join(' · ');rows.push(per)}
  return rows}
-function renderSpiele(){const z=GAMES.map(g=>({g,e:erg(g)})),S=z.filter(x=>x.e[0]>x.e[1]).length,N=z.filter(x=>x.e[0]<x.e[1]).length,U=z.length-S-N,T=z.reduce((a,x)=>a+x.e[0],0),G=z.reduce((a,x)=>a+x.e[1],0);
- $('spSum').innerHTML=[[`${S}-${U}-${N}`,'Siege-Unentschieden-Niederlagen'],[`${T}:${G}`,'Tore : Gegentore'],[(T-G>0?'+':'')+(T-G),'Tordifferenz'],[Math.round(10*T/z.length)/10,'Ø Tore pro Spiel']].map(a=>`<div class="tile"><div class="num">${a[0]}</div><div>${a[1]}</div></div>`).join('');
- $('spTab').innerHTML='<table><thead><tr><th>Datum</th><th>Gegner</th><th>Ergebnis</th><th>Bericht</th><th></th></tr></thead><tbody>'+z.map((x,i)=>`<tr><td>${esc(new Date(x.g.spiel.datum).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin'}))}</td><td>${esc(x.g.spiel.gegner)}</td><td>${x.e[0]}:${x.e[1]}</td><td>${x.g.bericht?(x.g.kontrolle&&x.g.kontrolle.ok?'✓':'prüfen'):'–'}</td><td><button data-i='${i}'>Öffnen</button></td></tr>`).join('')+'</tbody></table>';
+function renderSpiele(){const z=SG.map(g=>({g,e:erg(g)})),S=z.filter(x=>x.e[0]>x.e[1]).length,N=z.filter(x=>x.e[0]<x.e[1]).length,U=z.length-S-N,T=z.reduce((a,x)=>a+x.e[0],0),G=z.reduce((a,x)=>a+x.e[1],0);
+ const bil=f=>{const q=z.filter(x=>f(x.g));return `${q.filter(x=>x.e[0]>x.e[1]).length}-${q.filter(x=>x.e[0]===x.e[1]).length}-${q.filter(x=>x.e[0]<x.e[1]).length}`};
+ $('spSum').innerHTML=[[`${S}-${U}-${N}`,'Siege-Unentschieden-Niederlagen'],[`${T}:${G}`,'Tore : Gegentore'],[(T-G>0?'+':'')+(T-G),'Tordifferenz'],[Math.round(10*T/z.length)/10,'Ø Tore pro Spiel'],[bil(g=>g.spiel.heim!==false),'Heimspiele (S-U-N)'],[bil(g=>g.spiel.heim===false),'Auswärtsspiele (S-U-N)']].map(a=>`<div class="tile"><div class="num">${a[0]}</div><div>${a[1]}</div></div>`).join('');
+ $('spTab').innerHTML='<table><thead><tr><th>Datum</th><th>Gegner</th><th>Spielort</th><th>Ergebnis</th><th>Bericht</th><th></th></tr></thead><tbody>'+z.map((x,i)=>`<tr><td>${esc(new Date(x.g.spiel.datum).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin'}))}</td><td>${esc(x.g.spiel.gegner)}</td><td title="${esc(x.g.spiel.ort||'')}">${x.g.spiel.heim===false?'Auswärts':'Heim'}</td><td>${x.e[0]}:${x.e[1]}</td><td>${x.g.bericht?(x.g.kontrolle&&x.g.kontrolle.ok?'✓':'prüfen'):'–'}</td><td><button data-i='${GAMES.indexOf(x.g)}'>Öffnen</button></td></tr>`).join('')+'</tbody></table>';
  $('spTab').onclick=e=>{const b=e.target.closest('button');if(b){$('spiel').value=b.dataset.i;useGame(+b.dataset.i)}}}
-function useSeason(){SEASON=true;EIG=GAMES[0].spiel.team||"SC Freising";GEG="Gegner";const s=buildSeason();EV=s.ev;BER=[];EVT=[];TR={};
+function useSeason(){SEASON=true;EIG=SG[0].spiel.team||"SC Freising";GEG="Gegner";const s=buildSeason();EV=s.ev;BER=[];EVT=[];TR={};
  ROSTER=Object.values(s.players).filter(p=>!p.torwart).map(p=>p.name);TW=[...new Set(EV.filter(e=>e.seite==='gegner').map(e=>e.spieler))].filter(Boolean);
- const z=GAMES.map(erg),S=z.filter(x=>x[0]>x[1]).length,N=z.filter(x=>x[0]<x[1]).length;META=`${GAMES[0].spiel.team||'Saison'}, Saison mit ${GAMES.length} Spielen (${S} Siege, ${z.length-S-N} Unentschieden, ${N} Niederlagen)`;
+ const z=SG.map(erg),S=z.filter(x=>x[0]>x[1]).length,N=z.filter(x=>x[0]<x[1]).length;META=`${SG[0].spiel.team||'Saison'}, Saison mit ${SG.length} Spielen (${S} Siege, ${z.length-S-N} Unentschieden, ${N} Niederlagen)`;
  FS=new Set(ROSTER);SEL.Own=SEL.Opp=SELP.Own=SELP.Opp=null;LISEL=null;
  const D=fromEvents(EV);D.li=seasonLi(s);D.lauf=D.lauf||[[0,0]];render(D);$('ab').hidden=true;$('sp').hidden=false;renderSpiele()}
-function useGame(i){SEASON=false;$('ab').hidden=false;$('sp').hidden=true;const g=GAMES[i];EIG=g.spiel.team||"SC Freising";GEG=g.spiel.gegner||"Gegner";EV=g.ev;BER=g.ber;EVT=g.evt;TR=g.tr;ROSTER=g.roster;META=g.spiel.meta;TW=g.torwart;FS=new Set(ROSTER);SEL.Own=SEL.Opp=SELP.Own=SELP.Opp=null;LISEL=null;render(fromEvents(EV))}
+function useGame(i){SEASON=false;$('ab').hidden=false;$('sp').hidden=true;const g=GAMES[i];EIG=g.spiel.team||"SC Freising";GEG=g.spiel.gegner||"Gegner";EV=g.ev;BER=g.ber;EVT=g.evt;TR=g.tr;ROSTER=g.roster;META=g.spiel.meta+", "+(g.spiel.heim===false?"Auswärtsspiel":"Heimspiel")+(g.spiel.ort?" in "+g.spiel.ort:"");TW=g.torwart;FS=new Set(ROSTER);SEL.Own=SEL.Opp=SELP.Own=SELP.Opp=null;LISEL=null;render(fromEvents(EV))}
+function initTeams(){const m=new Map();GAMES.forEach(g=>{const k=g.spiel.teamId||g.spiel.team;if(!m.has(k))m.set(k,g.spiel.team||'Mannschaft')});TEAMS=[...m].sort((a,b)=>String(a[1]).localeCompare(String(b[1]),'de'));
+ const ts=$('team');ts.innerHTML='';TEAMS.forEach(([k,n])=>{const o=document.createElement('option');o.value=k;o.textContent=n;ts.appendChild(o)});$('teamwahl').hidden=TEAMS.length<2;
+ ts.onchange=()=>setTeam(ts.value);const k0=GAMES[0].spiel.teamId||GAMES[0].spiel.team;ts.value=k0;setTeam(k0)}
+function setTeam(k){TEAM=k;SG=GAMES.filter(g=>(g.spiel.teamId||g.spiel.team)===k);const sel=$('spiel');sel.innerHTML='';
+ SG.forEach(g=>{const o=document.createElement('option');o.value=GAMES.indexOf(g);o.textContent=g.spiel.meta+" · "+(g.spiel.heim===false?"Auswärts":"Heim");sel.appendChild(o)});
+ if(SG.length>1){const o=document.createElement('option');o.value='S';o.textContent='Saison (alle Spiele)';sel.insertBefore(o,sel.firstChild)}
+ $('spielwahl').hidden=SG.length<2;sel.onchange=()=>sel.value==='S'?useSeason():useGame(+sel.value);const i=GAMES.indexOf(SG[0]);sel.value=String(i);useGame(i)}
 async function start(){
- try{const r=await fetch('daten.json',{cache:'no-store'});if(r.ok){const j=await r.json();if(j.spiele&&j.spiele.length){GAMES=j.spiele;const sel=$('spiel');GAMES.forEach((g,i)=>{const o=document.createElement('option');o.value=i;o.textContent=g.spiel.meta;sel.appendChild(o)});if(GAMES.length>1){const o=document.createElement('option');o.value='S';o.textContent='Saison (alle Spiele)';sel.insertBefore(o,sel.firstChild)}$('spielwahl').hidden=GAMES.length<2;sel.onchange=()=>sel.value==='S'?useSeason():useGame(+sel.value);sel.value='0';useGame(0);return}}}catch(e){}
+ try{const r=await fetch('daten.json',{cache:'no-store'});if(r.ok){const j=await r.json();if(j.spiele&&j.spiele.length){GAMES=j.spiele;initTeams();return}}}catch(e){}
  if(!EV.length&&!CONFIG.SUPABASE_URL){$("meta").textContent="Noch keine Auswertung vorhanden. Bitte den Workflow einmal ausführen.";return}
  (CONFIG.SUPABASE_URL?fromSupabase():Promise.resolve(fromEvents(EV))).then(render).catch(()=>{$("meta").textContent="Daten konnten nicht geladen werden. Bitte Seite neu laden."})}
 start();

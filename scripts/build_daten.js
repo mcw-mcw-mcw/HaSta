@@ -120,6 +120,7 @@ function verarbeite(d) {
   return {
     spiel: { id, datum, gegner: g.opponent, ort: g.venue || null, heim: g.isHomeGame !== false, halbzeit, halbzeiten, abgeschlossen: !!g.isCompleted,
              team: (d.team && d.team.name) || 'Eigene Mannschaft',
+             teamId: (g.team && g.team.objectId) || null,
              meta: `${(d.team && d.team.name) || 'Eigene Mannschaft'} gegen ${g.opponent}${datumDe ? ', ' + datumDe : ''}` },
     kader, roster: feld.map(k => k.name), tr: Object.fromEntries(kader.map(k => [k.name, k.nr])), torwart: [...new Set(ev.filter(e => e.seite === 'gegner').map(e => e.spieler))].filter(Boolean),
     ev, ber, evt, bericht: !!bericht, kontrolle, zeitMethoden: meth,
@@ -168,7 +169,7 @@ function evtAus(ev) {                                              // Ballgewinn
   fs.writeFileSync(path.join(ROOT, 'docs', 'daten.json'), JSON.stringify({ erzeugt: new Date().toISOString(), namen: NAMEN, spiele }));
   const offen = {}; spiele.forEach(s => { const o = s.abweichungen.filter(a => a.status === 'offen'); if (o.length) offen[s.spiel.id] = o; });
   fs.writeFileSync(path.join(ROOT, 'abweichungen.json'), JSON.stringify(offen, null, 1));
-  const zeilen = spiele.map(s => `${s.spiel.meta}: ${s.ev.length} Ereignisse, Bericht ${s.bericht ? (s.kontrolle && s.kontrolle.ok ? 'ok' : 'ABWEICHUNG bei Ergebnis') : 'fehlt'}, ${s.abweichungen.filter(a => a.status === 'offen').length} offene Abweichungen`);
+  const zeilen = spiele.map(s => `${s.spiel.meta} [Kennung ${s.spiel.id}]: ${s.ev.length} Ereignisse, Bericht ${s.bericht ? (s.kontrolle && s.kontrolle.ok ? 'ok' : 'ABWEICHUNG bei Ergebnis') : 'fehlt'}, ${s.abweichungen.filter(a => a.status === 'offen').length} offene Abweichungen`);
   console.log(zeilen.join('\n')); (spiele.flatMap(s => s.hinweise.map(h => `Hinweis ${s.spiel.id}: ${h}`))).forEach(h => console.log(h));
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### Auswertung\n' + zeilen.map(z => '- ' + z).join('\n') + '\n' +
     (Object.keys(offen).length ? '\n### Offene Abweichungen (zum Bestätigen die Kennung in bestaetigt.json eintragen)\n```json\n' + JSON.stringify(offen, null, 1) + '\n```\n' : ''));

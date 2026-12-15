@@ -214,10 +214,10 @@ function renderAblauf(D){AB_D=D;if(!D.lauf){$('ab').hidden=true;return}
   if(e.typ==='Tor'||e.typ==='7m mit Tor'||e.typ==='7m ohne Tor'){
    const miss=e.typ==='7m ohne Tor',sd=saldo(e.t,e.h);if(!miss){if(run.h===e.h)run.c++;else{run.h=e.h;run.c=1}}
    s+=`<circle cx='${x}' cy='${y}' r='7.1' fill='${miss?'var(--panel)':c}' stroke='${c}' stroke-width='1'><title>${tt(e)} \u00b7 ${dur} s seit dem vorigen Ereignis</title></circle><text x='${x}' y='${y+3.6}' text-anchor='middle' font-size='10' font-weight='700' fill='${miss?c:(e.h==='H'?'#fff':'#10213A')}'>${e.typ==='Tor'?run.c:7}</text>`+up(x+3,y-11,e.nr,c)+(sd?dn(x+3,y+12,(sd>0?'+':'\u2212')+Math.abs(sd),c):'')}
-  else if(e.typ==='Verwarnung')s+=`<rect x='${x-5}' y='${YL(0)-6}' width='10' height='13' fill='#F4C20D'><title>${tt(e)}</title></rect>`+dn(x+4,YL(0)+10,e.nr,c)
-  else if(e.typ==='2 Minuten')s+=`<text x='${x}' y='${YL(0)+7}' text-anchor='middle' font-size='20' fill='${e.h==='H'?'#D6453D':'#2E9E5B'}'>\u270c<title>${tt(e)}</title></text>`+dn(x+4,YL(0)+10,e.nr,c)
-  else if(e.typ==='Auszeit')s+=`<path d='M${x-7},${YL(0)+7}L${x+7},${YL(0)+7}L${x},${YL(0)-7}Z' fill='${c}'><title>Auszeit ${esc(e.h==='H'?EIG:GEG)} ${mmss(e.t)}</title></path>`});
- EVT.forEach(e=>{if(!['bg','bv','f7','ab'].includes(e.k))return;const ri=0;const x=X(e.t),y=YL(0),c=e.s==='E'?CB:CG,tl=`<title>${mmss(e.t)} \u00b7 ${e.l}${e.p?' \u00b7 '+nm(e.p):''}</title>`;
+  else if(e.typ==='Verwarnung')s+=`<rect x='${x-5}' y='${YL(-15)-6}' width='10' height='13' fill='#F4C20D'><title>${tt(e)}</title></rect>`+dn(x+4,YL(-15)+10,e.nr,c)
+  else if(e.typ==='2 Minuten')s+=`<text x='${x}' y='${YL(-15)+7}' text-anchor='middle' font-size='20' fill='${e.h==='H'?'#D6453D':'#2E9E5B'}'>\u270c<title>${tt(e)}</title></text>`+dn(x+4,YL(-15)+10,e.nr,c)
+  else if(e.typ==='Auszeit')s+=`<path d='M${x-7},${YL(-15)+7}L${x+7},${YL(-15)+7}L${x},${YL(-15)-7}Z' fill='${c}'><title>Auszeit ${esc(e.h==='H'?EIG:GEG)} ${mmss(e.t)}</title></path>`});
+ EVT.forEach(e=>{if(!['bg','bv','f7','ab'].includes(e.k))return;const ri=0;const x=X(e.t),y=YL(-15),c=e.s==='E'?CB:CG,tl=`<title>${mmss(e.t)} \u00b7 ${e.l}${e.p?' \u00b7 '+nm(e.p):''}</title>`;
   if(e.k==='bg')s+=`<path d='M${x},${y-6.5}L${x+6.5},${y}L${x},${y+6.5}L${x-6.5},${y}Z' fill='#2E9E5B'>${tl}</path>`;
   else if(e.k==='bv')s+=`<path d='M${x},${y-6.5}L${x+6.5},${y}L${x},${y+6.5}L${x-6.5},${y}Z' fill='#D6453D'>${tl}</path>`;
   else if(e.k==='wE'||e.k==='wG')s+=`<rect x='${x-5}' y='${y-5}' width='10' height='10' fill='${e.v==='h'?c:'var(--panel)'}' stroke='${c}' stroke-width='2'>${tl}</rect>`;

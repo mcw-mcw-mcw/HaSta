@@ -249,7 +249,7 @@ function useSeason(){SEASON=true;EIG=SG[0].spiel.team||"SC Freising";GEG="Gegner
  ROSTER=Object.values(s.players).filter(p=>!p.torwart).map(p=>p.name);TW=[...new Set(EV.filter(e=>e.seite==='gegner').map(e=>e.spieler))].filter(Boolean);
  const z=SG.map(erg),S=z.filter(x=>x[0]>x[1]).length,N=z.filter(x=>x[0]<x[1]).length;META=`${SG[0].spiel.team||'Saison'}, Saison mit ${SG.length} Spielen (${S} Siege, ${z.length-S-N} Unentschieden, ${N} Niederlagen)`;
  FS=new Set(ROSTER);SEL.Own=SEL.Opp=SELP.Own=SELP.Opp=null;LISEL=null;
- const D=fromEvents(EV);D.li=seasonLi(s);D.lauf=D.lauf||[[0,0]];render(D);$('ab').hidden=true;$('sp').hidden=false;renderSpiele()}
+ const D=fromEvents(EV);D.li=seasonLi(s);if(D.tw&&D.tw.li!=null)D.tw.li=D.tw.li/SG.length;D.lauf=D.lauf||[[0,0]];render(D);$('ab').hidden=true;$('sp').hidden=false;renderSpiele()}
 function useGame(i){SEASON=false;$('ab').hidden=false;$('sp').hidden=true;const g=GAMES[i];EIG=g.spiel.team||"SC Freising";GEG=g.spiel.gegner||"Gegner";EV=g.ev;BER=g.ber;EVT=g.evt;TR=g.tr;ROSTER=g.roster;META=g.spiel.meta+", "+(g.spiel.heim===false?"Auswärtsspiel":"Heimspiel")+(g.spiel.ort?" in "+g.spiel.ort:"");TW=g.torwart;FS=new Set(ROSTER);SEL.Own=SEL.Opp=SELP.Own=SELP.Opp=null;LISEL=null;render(fromEvents(EV))}
 function initTeams(){const m=new Map();GAMES.forEach(g=>{const k=g.spiel.teamId||g.spiel.team;if(!m.has(k))m.set(k,g.spiel.team||'Mannschaft')});TEAMS=[...m].sort((a,b)=>String(a[1]).localeCompare(String(b[1]),'de'));
  const ts=$('team');ts.innerHTML='';TEAMS.forEach(([k,n])=>{const o=document.createElement('option');o.value=k;o.textContent=n;ts.appendChild(o)});$('teamwahl').hidden=TEAMS.length<2;

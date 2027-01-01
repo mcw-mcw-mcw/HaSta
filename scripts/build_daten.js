@@ -8,7 +8,7 @@
 //           PARSE_EXPORT=datei.json (statt Server: einen mit 08_parse_export.js erzeugten Export lesen, zum Testen)
 const fs = require('fs'), path = require('path');
 const { mapEreignis } = require('../lib/abbildung.js');
-const { matchEvents, ausJson } = require('./bericht.js');
+const { matchEvents, ausJson, mannschaftsseite } = require('./bericht.js');
 
 const { PARSE_URL: BASE, PARSE_APP_ID: APP, PARSE_CLIENT_KEY: CK, PARSE_USER: USER, PARSE_PASS: PASS } = process.env;
 const NAMEN = process.env.NAMEN || 'initialen', NUR_ABGESCHLOSSEN = process.env.NUR_ABGESCHLOSSEN !== '0';
@@ -63,10 +63,49 @@ const anzeige = (name, nr) => {
 const wrap = e => ({ id: e.objectId, get: k => { const v = e[k]; return v && v.objectId ? { id: v.objectId } : v; } });
 const mmss = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
+// ---------- Klartexte für den Abgleich mit dem Spielbericht ----------
+const KORR = new Set(['7m-Tor nicht als 7-Meter erfasst', 'Strafe: anderer Spieler im Bericht', '7m-Strafe fehlt in Erfassung']);   // Arten, die beim Bestätigen automatisch korrigiert werden
+function kText(k) {
+  const f = a => `${a[0]}:${a[1]}`, kopf = `Ergebnis laut App ${f(k.erfasst)} (Halbzeit ${f(k.halbzeit)}), laut Spielbericht ${f(k.bericht)} (Halbzeit ${f(k.berichtHalbzeit)})`;
+  if (k.ok) return kopf + ': stimmt.';
+  if (k.vertauscht) return kopf + ': stimmt nur, wenn die Mannschaften vertauscht sind. Bitte das Feld "Heimspiel" in der App prüfen.';
+  const d = []; if (k.erfasst[0] !== k.bericht[0]) d.push(`eigene Tore: App ${k.erfasst[0]}, Bericht ${k.bericht[0]}`); if (k.erfasst[1] !== k.bericht[1]) d.push(`Gegentore: App ${k.erfasst[1]}, Bericht ${k.bericht[1]}`);
+  return kopf + ': weicht ab (' + (d.join('; ') || 'nur der Halbzeitstand') + ').';
+}
+function zeitText(m) {
+  const ue = (m.DIRECT || 0) + (m.SEQUENTIAL || 0) + (m.PENALTY || 0) + (m.MANUAL || 0), ge = m.INTERPOLATED || 0, nz = m.UNMATCHED || 0;
+  return `${ue} Zeiten aus dem Spielbericht übernommen, ${ge} geschätzt (zwischen zwei Berichtseinträgen)${nz ? `, ${nz} nicht zuordenbar` : ''}.`;
+}
+function erklaere(a, ev, c) {                       // ev: das betroffene Ereignis aus der App (oder undefined), c: { eigen, byNr }
+  const b = a.bericht || {}, wer = b.team === c.eigen ? 'eure Mannschaft' : 'der Gegner', bz = b.t != null ? mmss(b.t) : '', az = ev ? mmss(ev.t) : '';
+  const nr = n => (n == null ? 'ohne Nummer' : `Nr. ${n}${c.byNr[n] && (b.team === c.eigen || (ev && ev.seite === 'eigen')) ? ' (' + c.byNr[n].name + ')' : ''}`);
+  const bn = nr(b.trikot), an = ev ? (ev.seite === 'eigen' ? nr(ev.nr) : (ev.gn != null ? `Gegner Nr. ${ev.gn}` : 'ein Gegner')) : '';
+  const sn = b.typ === 'Verwarnung' ? 'Verwarnung (Gelbe Karte)' : b.typ === '2 Minuten' ? 'Zeitstrafe (2 Minuten)' : 'Strafe';
+  const nichts = 'Bestätigen heißt nur "gesehen", es wird nichts geändert. Am besten in der App korrigieren, dann verschwindet die Meldung beim nächsten Lauf.';
+  let text, folge = nichts;
+  switch (a.art) {
+    case '7m-Tor nicht als 7-Meter erfasst': text = `Laut Spielbericht ist das Tor um ${bz} (${wer}, ${bn}) ein Siebenmeter-Tor. In der App steht es (${an}, ${az}) als normaler Wurf.`; folge = 'Das Tor wird als Siebenmeter gewertet (Wurfart 7-Meter).'; break;
+    case '7-Meter erfasst, im Bericht normales Tor': text = `In der App ist das Tor um ${az} (${an}) ein Siebenmeter, im Spielbericht um ${bz} ein normales Tor.`; break;
+    case 'Strafe: anderer Spieler im Bericht': text = `${sn} um ${bz}: In der App bei ${an}, im Spielbericht bei ${bn}.`; folge = `Die Strafe wird ${bn} zugeordnet.`; break;
+    case '7m-Strafe fehlt in Erfassung': text = `Im Spielbericht gibt es um ${bz} einen Siebenmeter ${b.team === c.eigen ? 'für euch' : 'gegen euch'}, zu dem in der App kein 7-Meter-Foul erfasst ist.`; folge = `Es wird ein 7-Meter-Foul (${b.team === c.eigen ? 'für euch' : 'gegen euch'}) um ${bz} ergänzt, ohne Spielerzuordnung.`; break;
+    case '7m-Strafe nur in Erfassung': text = `In der App ist um ${az} ein 7-Meter-Foul erfasst (${an}), im Spielbericht gibt es dazu keinen Siebenmeter.`; break;
+    case 'Tor nur in Erfassung': text = `In der App gibt es ein Tor um ${az} (${an}), das im Spielbericht fehlt.`; break;
+    case 'Tor nur im Bericht': text = `Im Spielbericht steht um ${bz} ein Tor (${wer}, ${bn}), das in der App fehlt.`; break;
+    case '7m-Fehlwurf nur in Erfassung': text = `In der App ist um ${az} ein verworfener Siebenmeter erfasst (${an}), im Spielbericht nicht.`; break;
+    case '7m-Fehlwurf nur im Bericht': text = `Im Spielbericht steht um ${bz} ein verworfener Siebenmeter (${wer}, ${bn}), in der App nicht.`; break;
+    case 'Strafe nur in Erfassung': text = `In der App ist um ${az} eine Strafe erfasst (${an}), im Spielbericht steht dazu nichts.`; break;
+    case 'Strafe nur im Bericht': text = `Im Spielbericht steht um ${bz} eine ${sn} (${wer}, ${bn}), die in der App fehlt.`; break;
+    case 'Torschütze Gegner: andere Nummer im Bericht': text = `Das gegnerische Tor um ${bz} steht in der App bei Gegner Nr. ${ev ? ev.gn : '?'}, im Spielbericht bei Nr. ${b.trikot}.`; break;
+    default: text = a.art;
+  }
+  return { text, folge, korrigierbar: KORR.has(a.art) };
+}
+
 // ---------- Ein Spiel verarbeiten ----------
 function verarbeite(d) {
   const g = d.game, id = g.objectId, halbzeit = Math.round((g.duration || 25) * 60), halbzeiten = g.halfs || 2, dauer = halbzeit * halbzeiten;
-  const eigen = g.isHomeGame === false ? 'Gast' : 'Heim';
+  const eigenApp = g.isHomeGame === false ? 'Gast' : 'Heim', teamName = (d.team && d.team.name) || 'Eigene Mannschaft';
+  let eigen = eigenApp;                                      // mit Spielbericht wird die Seite aus dem Bericht bestimmt
   // Kader mit eindeutigen Anzeigenamen
   const pl = Object.fromEntries(d.players.map(p => [p.objectId, p]));
   let kader = d.participants.map(x => ({ id: x.player.objectId, nr: x.number, torwart: !!(pl[x.player.objectId] || {}).isGoalkeeper, basis: anzeige((pl[x.player.objectId] || {}).name, x.number), name: anzeige((pl[x.player.objectId] || {}).name, x.number) }));
@@ -83,13 +122,15 @@ function verarbeite(d) {
   const bf = path.join(ROOT, 'berichte', id + '.json'); let bericht = null, hinweise = [];
   if (fs.existsSync(bf)) {
     const bj = JSON.parse(fs.readFileSync(bf, 'utf8')); bericht = ausJson(bj);
+    const seite = mannschaftsseite(bj, teamName);               // steht der Name unserer Mannschaft bei Heim oder bei Gast?
+    if (seite && seite !== eigenApp) { hinweise.push(`In der App steht ${eigenApp === 'Heim' ? 'Heimspiel' : 'Auswärtsspiel'}, laut Spielbericht ist ${teamName} aber die ${seite === 'Heim' ? 'Heim' : 'Gast'}mannschaft. Für den Abgleich gilt der Spielbericht. Bitte das Feld "Heimspiel" in der App korrigieren.`); eigen = seite; }
     const datum = (g.date && g.date.iso || g.date || '').slice(0, 10);
     if (bj.datum && datum && bj.datum !== datum) hinweise.push(`Datum im Bericht (${bj.datum}) weicht vom Spiel (${datum}) ab.`);
   }
   let zeiten = new Map(), abw = [], kontrolle = null;
   const bestaetigt = new Set(BESTAETIGT[id] || []);
   if (bericht) {
-    const r = matchEvents(ins, bericht, { eigen, halbzeit, dauer, bestaetigt }); zeiten = r.zeiten; abw = r.abweichungen; kontrolle = r.kontrolle;
+    const r = matchEvents(ins, bericht, { eigen, halbzeit, dauer, bestaetigt }); zeiten = r.zeiten; abw = r.abweichungen; kontrolle = r.kontrolle; kontrolle.text = kText(kontrolle);
     for (const a of abw.filter(x => x.status === 'bestaetigt')) {            // bestätigte Korrekturen anwenden
       const m = mapped.find(x => x.objectId === a.ereignis);
       if (a.art === 'Strafe: anderer Spieler im Bericht' && m && a.vorschlag && a.vorschlag.nr != null) m.nr = a.vorschlag.nr;
@@ -101,6 +142,8 @@ function verarbeite(d) {
       }
     }
   }
+  const evById = Object.fromEntries(ins.map(e => [e.id, e]));
+  const abwText = abw.map(a => ({ id: a.id, art: a.art, status: a.status, bericht: a.bericht, vorschlag: a.vorschlag, ...erklaere(a, evById[a.ereignis], { eigen, byNr }) }));
   const zeitVon = m => { const z = zeiten.get(m.objectId); return z && z.zeit != null ? z.zeit : m.spielzeit_sek; };
 
   // Ereignisse im Format des Dashboards
@@ -118,13 +161,13 @@ function verarbeite(d) {
   const datumDe = datum ? new Date(datum).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
   const meth = {}; Object.values(Object.fromEntries(zeiten)).forEach(v => meth[v.methode] = (meth[v.methode] || 0) + 1);
   return {
-    spiel: { id, datum, gegner: g.opponent, ort: g.venue || null, heim: g.isHomeGame !== false, halbzeit, halbzeiten, abgeschlossen: !!g.isCompleted,
+    spiel: { id, datum, gegner: g.opponent, ort: g.venue || null, heim: eigen === 'Heim', halbzeit, halbzeiten, abgeschlossen: !!g.isCompleted,
              team: (d.team && d.team.name) || 'Eigene Mannschaft',
              teamId: (g.team && g.team.objectId) || null,
              meta: `${(d.team && d.team.name) || 'Eigene Mannschaft'} gegen ${g.opponent}${datumDe ? ', ' + datumDe : ''}` },
     kader, roster: feld.map(k => k.name), tr: Object.fromEntries(kader.map(k => [k.name, k.nr])), torwart: [...new Set(ev.filter(e => e.seite === 'gegner').map(e => e.spieler))].filter(Boolean),
     ev, ber, evt, bericht: !!bericht, kontrolle, zeitMethoden: meth,
-    abweichungen: abw.map(a => ({ id: a.id, art: a.art, status: a.status, bericht: a.bericht, vorschlag: a.vorschlag })), hinweise
+    abweichungen: abwText, hinweise, zeitText: zeitText(meth)
   };
 }
 
@@ -169,8 +212,21 @@ function evtAus(ev) {                                              // Ballgewinn
   fs.writeFileSync(path.join(ROOT, 'docs', 'daten.json'), JSON.stringify({ erzeugt: new Date().toISOString(), namen: NAMEN, spiele }));
   const offen = {}; spiele.forEach(s => { const o = s.abweichungen.filter(a => a.status === 'offen'); if (o.length) offen[s.spiel.id] = o; });
   fs.writeFileSync(path.join(ROOT, 'abweichungen.json'), JSON.stringify(offen, null, 1));
-  const zeilen = spiele.map(s => `${s.spiel.meta} [Kennung ${s.spiel.id}]: ${s.ev.length} Ereignisse, Bericht ${s.bericht ? (s.kontrolle && s.kontrolle.ok ? 'ok' : 'ABWEICHUNG bei Ergebnis') : 'fehlt'}, ${s.abweichungen.filter(a => a.status === 'offen').length} offene Abweichungen`);
-  console.log(zeilen.join('\n')); (spiele.flatMap(s => s.hinweise.map(h => `Hinweis ${s.spiel.id}: ${h}`))).forEach(h => console.log(h));
-  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### Auswertung\n' + zeilen.map(z => '- ' + z).join('\n') + '\n' +
-    (Object.keys(offen).length ? '\n### Offene Abweichungen (zum Bestätigen die Kennung in bestaetigt.json eintragen)\n```json\n' + JSON.stringify(offen, null, 1) + '\n```\n' : ''));
+  const bloecke = spiele.map(s => {
+    const o = s.abweichungen.filter(a => a.status === 'offen'), kopf = `${s.spiel.meta} (${s.spiel.heim ? 'Heimspiel' : 'Auswärtsspiel'}) [Kennung ${s.spiel.id}]`;
+    const kopfzeilen = [`Spielbericht: ${s.bericht ? 'vorhanden' : 'fehlt, der Spielablauf wird aus den App-Daten aufgebaut'}`];
+    if (s.bericht) kopfzeilen.push(`Ergebnis: ${s.kontrolle.text}`, `Zeiten: ${s.zeitText}`);
+    s.hinweise.forEach(h => kopfzeilen.push(`Hinweis: ${h}`));
+    if (s.bericht) kopfzeilen.push(o.length ? `${o.length} Abweichung${o.length > 1 ? 'en' : ''} zu prüfen:` : 'Keine offenen Abweichungen.');
+    const korr = o.filter(a => a.korrigierbar).map(a => a.id), rest = o.filter(a => !a.korrigierbar).map(a => a.id);
+    return { id: s.spiel.id, kopf, kopfzeilen, o, korr, rest };
+  });
+  const snip = (id, ids) => JSON.stringify({ [id]: ids }, null, 2);
+  const text = bloecke.map(b => ['== ' + b.kopf, ...b.kopfzeilen.map(z => '   ' + z), ...b.o.flatMap((a, i) => [`   ${i + 1}) ${a.text}`, `      Wenn bestätigt: ${a.folge}`, `      Kennung: ${a.id}`]),
+    ...(b.korr.length ? ['   Zum Bestätigen der automatisch korrigierbaren Abweichungen in bestaetigt.json eintragen (bestehende Einträge ergänzen):', ...snip(b.id, b.korr).split('\n').map(z => '   ' + z)] : [])].join('\n')).join('\n\n');
+  console.log(text);
+  const md = bloecke.map(b => [`### ${b.kopf}`, ...b.kopfzeilen.map(z => '- ' + z), ...b.o.map((a, i) => `\n**${i + 1}) ${a.text}**\n\n- Wenn bestätigt: ${a.folge}\n- Kennung: \`${a.id}\``),
+    ...(b.korr.length ? ['\nZum Bestätigen der automatisch korrigierbaren Abweichungen in `bestaetigt.json` eintragen (bestehende Einträge ergänzen):\n\n```json\n' + snip(b.id, b.korr) + '\n```'] : []),
+    ...(b.rest.length ? ['\nWer die übrigen Meldungen nur als "gesehen" markieren will, trägt zusätzlich diese Kennungen ein:\n\n```json\n' + snip(b.id, b.rest) + '\n```'] : [])].join('\n')).join('\n\n');
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## Auswertung\n\n' + md + '\n');
 })().catch(e => { console.error('Fehler:', e.message); process.exit(1); });

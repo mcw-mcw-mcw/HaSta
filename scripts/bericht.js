@@ -26,6 +26,10 @@ function parseBericht(text) {
            datum: d && `${d[3]}-${d[2]}-${d[1]}`, heim: heim && heim[1].trim(), gast: gast && gast[1].trim() };
 }
 
+// Welche Seite des Berichts ist die eigene Mannschaft? Vergleich des Mannschaftsnamens mit Heim- und Gastmannschaft im Bericht.
+// Gibt 'Heim', 'Gast' oder null zurück (null, wenn der Name nicht eindeutig zu genau einer Seite passt).
+const normName = s => String(s || '').toLowerCase().replace(/[^a-z0-9äöüß]/g, ''), trifft = (a, b) => !!a && !!b && (a.includes(b) || b.includes(a));
+const mannschaftsseite = (bj, team) => { const t = normName(team), h = trifft(normName(bj.heim), t), g = trifft(normName(bj.gast), t); return h && !g ? 'Heim' : g && !h ? 'Gast' : null; };
 const nk = n => { const [l, f = ''] = n.split(',').map(s => s.trim().toLowerCase()); return [l, f.split(' ')[0]]; };
 const gl = (e, x) => (e.nr != null && x.trikot != null ? e.nr === x.trikot : gleich(e.spieler, x.name));   // Rückennummer vor Name
 const gleich = (a, b) => { const [la, fa] = nk(a), [lb, fb] = nk(b); return la === lb && (fa.startsWith(fb) || fb.startsWith(fa)); };
@@ -117,8 +121,11 @@ function matchEvents(events, bericht, { eigen = 'Heim', halbzeit = 1500, dauer =
   // Kontrolle: End- und Halbzeitstand aus den zugeordneten Toren
   const z = (seite, pred) => events.filter(e => e.seite === seite && e.typ === 'tor' && hat(e) && pred(zeiten.get(e.id).zeit)).length;
   const stand = { erfasst: [z('eigen', () => true), z('gegner', () => true)], halbzeit: [z('eigen', t => t < halbzeit), z('gegner', t => t < halbzeit)] };
-  return { zeiten, abweichungen: abw, kontrolle: { ...stand, bericht: bericht.endstand, berichtHalbzeit: bericht.halbzeitstand,
-    ok: JSON.stringify(stand.erfasst) === JSON.stringify(bericht.endstand) && JSON.stringify(stand.halbzeit) === JSON.stringify(bericht.halbzeitstand) } };
+  // Der Bericht nennt Heim zuerst. Für den Vergleich wird er aus Sicht der eigenen Mannschaft gelesen (eigene Tore zuerst).
+  const sicht = a => (a ? (eigen === 'Heim' ? [a[0], a[1]] : [a[1], a[0]]) : null), gleich2 = (a, b) => !!a && !!b && a[0] === b[0] && a[1] === b[1], dreh = a => (a ? [a[1], a[0]] : null);
+  const bE = sicht(bericht.endstand), bH = sicht(bericht.halbzeitstand), ok = gleich2(stand.erfasst, bE) && gleich2(stand.halbzeit, bH);
+  return { zeiten, abweichungen: abw, kontrolle: { ...stand, bericht: bE, berichtHalbzeit: bH, ok,
+    vertauscht: !ok && gleich2(stand.erfasst, dreh(bE)) && gleich2(stand.halbzeit, dreh(bH)) } };
 }
 
 // Datensparsame Fassung für das Repository: nur Spielverlauf, Ergebnis, Spielnummer und Trikotnummern.
@@ -127,7 +134,7 @@ const berichtJson = (b, spielId) => ({ spielId, spielnummer: b.spielnummer, datu
   ereignisse: b.ev.map(x => ({ team: x.team, t: x.t, stand: x.stand, typ: x.typ, trikot: x.trikot })) });
 const ausJson = j => ({ ev: j.ereignisse.map(x => ({ ...x, name: '' })), spielnummer: j.spielnummer, datum: j.datum, heim: j.heim, gast: j.gast, endstand: j.endstand, halbzeitstand: j.halbzeitstand });
 
-module.exports = { parseBericht, matchEvents, berichtJson, ausJson };
+module.exports = { parseBericht, matchEvents, berichtJson, ausJson, mannschaftsseite };
 if (require.main === module) {
   const fs = require('fs'), [cmd, a, b] = process.argv.slice(2);
   if (cmd === 'einlesen' && a && b) {
@@ -135,7 +142,7 @@ if (require.main === module) {
     if (!bericht.endstand || !bericht.ev.length) { console.error('Der Spielbericht konnte nicht gelesen werden (kein Text-PDF?).'); process.exit(1); }
     fs.mkdirSync('berichte', { recursive: true });
     const f = `berichte/${b}.json`; fs.writeFileSync(f, JSON.stringify(berichtJson(bericht, b), null, 1));
-    console.log(`${f}: ${bericht.heim} gegen ${bericht.gast}, ${bericht.datum}, Ergebnis ${bericht.endstand.join(':')} (${bericht.halbzeitstand.join(':')}), ${bericht.ev.length} Einträge im Spielverlauf`);
+    console.log(`${f}: ${bericht.heim} (Heim) gegen ${bericht.gast} (Gast), ${bericht.datum}. Ergebnis Heim:Gast ${bericht.endstand.join(':')}, Halbzeit ${bericht.halbzeitstand.join(':')}, ${bericht.ev.length} Einträge im Spielverlauf.`);
   } else if (cmd === 'pruefen' && a && b) {
     const r = matchEvents(JSON.parse(fs.readFileSync(b, 'utf8')), ausJson(JSON.parse(fs.readFileSync(a, 'utf8'))));
     console.log(JSON.stringify({ kontrolle: r.kontrolle, abweichungen: r.abweichungen, zeiten: Object.fromEntries(r.zeiten) }, null, 1));
